@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/huntay_typography.dart';
+
 /// Botón reutilizable del Sistema de Diseño de Huntay.
 ///
 /// Maneja todas las variantes (primario, secundario, custom) a través
@@ -129,6 +131,8 @@ class HuntayButton extends StatelessWidget {
         backgroundColor: bgColor,
         foregroundColor: fgColor,
         elevation: 0,
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         shape: StadiumBorder(side: side),
       ),
@@ -142,8 +146,8 @@ class HuntayButton extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontFamily: 'Acre',
-              fontSize: 16,
+              fontFamily: HuntayTypography.fontFamily,
+              fontSize: HuntayTypography.sizeBase,
               fontWeight: FontWeight.w500,
               color: fgColor,
             ),

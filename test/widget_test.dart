@@ -13,6 +13,7 @@ void main() {
   testWidgets('App renders correctly', (WidgetTester tester) async {
     await tester.pumpWidget(const HuntayApp());
 
-    expect(find.text('Huntay'), findsOneWidget);
+    expect(find.text('Usuario'), findsOneWidget);
+    expect(find.text('Recordar usuario'), findsOneWidget);
   });
 }

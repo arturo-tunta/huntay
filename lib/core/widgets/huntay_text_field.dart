@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/huntay_typography.dart';
+
 /// Campo de texto reutilizable del Sistema de Diseño de Huntay.
 ///
 /// Soporta todas las variantes de Figma: texto libre, contraseñas,
@@ -425,8 +427,8 @@ class _HuntayTextFieldState extends State<HuntayTextField> {
         validator: widget.validator,
         focusNode: _focusNode,
         style: TextStyle(
-          fontFamily: 'Acre',
-          fontSize: 16,
+          fontFamily: HuntayTypography.fontFamily,
+          fontSize: HuntayTypography.sizeBase,
           fontWeight: widget.isBoldText ? FontWeight.bold : FontWeight.w500,
           color: const Color(0xFF212121),
         ),
@@ -434,9 +436,9 @@ class _HuntayTextFieldState extends State<HuntayTextField> {
           hintText: widget.hintText,
           errorText: widget.errorText,
           hintStyle: const TextStyle(
-            fontFamily: 'Acre',
+            fontFamily: HuntayTypography.fontFamily,
             color: HuntayTextField.hintIconColor,
-            fontSize: 16,
+            fontSize: HuntayTypography.sizeBase,
             fontWeight: FontWeight.w500,
           ),
           filled: true,

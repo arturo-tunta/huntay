@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/huntay_bottom_sheet.dart';
 import '../core/utils/huntay_snackbars.dart';
 import '../core/widgets/widgets.dart';
 
@@ -335,6 +336,175 @@ class SandboxScreen extends StatelessWidget {
               onTap: () => _showSnackBar(context, 'Dashboard'),
             ),
             const SizedBox(height: 24),
+
+            // ── Sección: HuntayCheckbox ──────────────────────────────
+            Text(
+              'HuntayCheckbox',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 24,
+              children: [
+                StatefulBuilder(
+                  builder: (context, setState) {
+                    bool isChecked = false;
+                    return StatefulBuilder(
+                      builder: (context, innerSetState) => HuntayCheckbox(
+                        value: isChecked,
+                        onChanged: (val) {
+                          innerSetState(() => isChecked = val);
+                        },
+                      ),
+                    );
+                  },
+                ),
+                StatefulBuilder(
+                  builder: (context, setState) {
+                    bool isChecked = true;
+                    return StatefulBuilder(
+                      builder: (context, innerSetState) => HuntayCheckbox(
+                        value: isChecked,
+                        onChanged: (val) {
+                          innerSetState(() => isChecked = val);
+                        },
+                      ),
+                    );
+                  },
+                ),
+                const HuntayCheckbox(
+                  value: false,
+                  onChanged: null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // ── Sección: HuntayCheckboxTile ──────────────────────────
+            Text(
+              'HuntayCheckboxTile',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            StatefulBuilder(
+              builder: (context, setState) {
+                final permisos = {
+                  'Dashboard': true,
+                  'Solicitud de cotización': true,
+                  'Reporte de ventas': true,
+                  'Gestión de usuario': false,
+                  'Banner en portada': true,
+                  'Movimiento diario': false,
+                  'Préstamos': true,
+                };
+                return Column(
+                  children: permisos.entries.map((entry) {
+                    return HuntayCheckboxTile(
+                      label: entry.key,
+                      value: entry.value,
+                      showDivider: entry.key != permisos.keys.last,
+                      onChanged: (val) {
+                        setState(() => permisos[entry.key] = val);
+                      },
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+
+            // ── Sección: HuntaySwitch ───────────────────────────
+            Text(
+              'HuntaySwitch',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            StatefulBuilder(
+              builder: (context, setState) {
+                bool estadoActivo = true;
+                bool estadoInactivo = false;
+                return StatefulBuilder(
+                  builder: (context, innerSetState) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      HuntaySwitch(
+                        label: 'Estado',
+                        value: estadoActivo,
+                        onChanged: (val) =>
+                            innerSetState(() => estadoActivo = val),
+                      ),
+                      const SizedBox(height: 12),
+                      HuntaySwitch(
+                        label: 'Estado',
+                        value: estadoInactivo,
+                        onChanged: (val) =>
+                            innerSetState(() => estadoInactivo = val),
+                      ),
+                      const SizedBox(height: 12),
+                      const HuntaySwitch(
+                        label: 'Deshabilitado',
+                        value: false,
+                        onChanged: null,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+
+            // ── Sección: HuntayBottomSheet ───────────────────────
+            Text(
+              'HuntayBottomSheet',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                // Lista simple de périodos
+                HuntayButton.secondary(
+                  text: 'Lista simple',
+                  onPressed: () => HuntayBottomSheet.showSimpleList(
+                    context,
+                    title: 'Lista de periodos',
+                    items: [
+                      'Diciembre 2026',
+                      'Noviembre 2026',
+                      'Octubre 2026',
+                      'Septiembre 2026',
+                      'Agosto 2026',
+                      'Julio 2026',
+                    ],
+                  ),
+                ),
+                // Lista con avatar chip
+                HuntayButton.secondary(
+                  text: 'Forma de pago',
+                  onPressed: () => HuntayBottomSheet.showAvatarList(
+                    context,
+                    title: 'Forma de pago',
+                    items: const [
+                      HuntaySheetItem(code: 'EF', label: 'Efectivo'),
+                      HuntaySheetItem(code: 'PQ', label: 'Pago QR'),
+                      HuntaySheetItem(code: 'TA', label: 'Tarjeta'),
+                      HuntaySheetItem(code: 'TR', label: 'Transferencia'),
+                    ],
+                  ),
+                ),
+                // Contenido interactivo (descuento)
+                HuntayButton.secondary(
+                  text: 'Descuento',
+                  onPressed: () => HuntayBottomSheet.show(
+                    context,
+                    title: 'Descuento',
+                    body: const _DescuentoSheetBody(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -345,5 +515,49 @@ class SandboxScreen extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// Contenido interactivo del BottomSheet de descuento.
+class _DescuentoSheetBody extends StatefulWidget {
+  const _DescuentoSheetBody();
+
+  @override
+  State<_DescuentoSheetBody> createState() => _DescuentoSheetBodyState();
+}
+
+class _DescuentoSheetBodyState extends State<_DescuentoSheetBody> {
+  bool _descuentoPorMonto = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        HuntaySwitch(
+          label: 'Descuento por monto',
+          value: _descuentoPorMonto,
+          onChanged: (val) => setState(() => _descuentoPorMonto = val),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            const Expanded(
+              child: HuntayTextField(
+                hintText: 'Monto de descuento',
+                prefixIcon: Icons.person_outline,
+                keyboardType: TextInputType.number,
+              ),
+            ),
+            const SizedBox(width: 12),
+            HuntayButton.primary(
+              text: 'Aplicar descuento',
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }
