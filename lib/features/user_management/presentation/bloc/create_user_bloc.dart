@@ -2,15 +2,26 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../data/mocks/create_user_permissions_mock.dart';
 import '../../domain/entities/user_store_assignment.dart';
+import '../../domain/usecases/get_assigned_permissions_usecase.dart';
 import '../../domain/usecases/create_user_usecase.dart';
 import 'create_user_event.dart';
 import 'create_user_state.dart';
 
 class CreateUserBloc extends Bloc<CreateUserEvent, CreateUserState> {
-  CreateUserBloc({required CreateUserUsecase createUser})
+  CreateUserBloc({
+    required CreateUserUsecase createUser,
+    GetAssignedPermissionsUsecase? permissionsUsecase,
+    String? permissionsUserId,
+    String? permissionsItemId,
+    CreateUserTab initialTab = CreateUserTab.security,
+  })
       : _createUser = createUser,
+        _permissionsUsecase = permissionsUsecase,
+        _permissionsUserId = permissionsUserId,
+        _permissionsItemId = permissionsItemId,
         super(
-          const CreateUserState(
+          CreateUserState(
+            activeTab: initialTab,
             permissionTree: kCreateUserPermissionTree,
             selectedPermissionIds: kCreateUserDefaultSelectedPermissions,
             availableStores: kCreateUserStoreOptions,
@@ -30,14 +41,24 @@ class CreateUserBloc extends Bloc<CreateUserEvent, CreateUserState> {
     on<CreateUserStoreSelected>(_onStoreSelected);
     on<CreateUserStoreAssigned>(_onStoreAssigned);
     on<CreateUserStoreAssignmentToggled>(_onStoreAssignmentToggled);
+    on<CreateUserPermissionsLoadRequested>(_onPermissionsLoadRequested);
+    on<CreateUserPermissionsSaveRequested>(_onPermissionsSaveRequested);
     on<CreateUserSubmitted>(_onSubmitted);
     on<CreateUserFeedbackCleared>(_onFeedbackCleared);
 
     // Carga inicial de asignaciones mock de INV_Usuario_Almacenes.
     add(const CreateUserStoreSelected(null));
+
+    if (_permissionsUsecase != null &&
+        (_permissionsUserId != null || _permissionsItemId != null)) {
+      add(const CreateUserPermissionsLoadRequested());
+    }
   }
 
   final CreateUserUsecase _createUser;
+  final GetAssignedPermissionsUsecase? _permissionsUsecase;
+  final String? _permissionsUserId;
+  final String? _permissionsItemId;
 
   void _onUsernameChanged(
     CreateUserUsernameChanged event,
@@ -154,6 +175,7 @@ class CreateUserBloc extends Bloc<CreateUserEvent, CreateUserState> {
     emit(state.copyWith(
       selectedPermissionIds: selected,
       clearErrorMessage: true,
+      permissionsSaved: false,
       isSuccess: false,
     ));
   }
@@ -171,6 +193,7 @@ class CreateUserBloc extends Bloc<CreateUserEvent, CreateUserState> {
     emit(state.copyWith(
       selectedPermissionIds: selected,
       clearErrorMessage: true,
+      permissionsSaved: false,
       isSuccess: false,
     ));
   }
@@ -251,6 +274,76 @@ class CreateUserBloc extends Bloc<CreateUserEvent, CreateUserState> {
     ));
   }
 
+  Future<void> _onPermissionsLoadRequested(
+    CreateUserPermissionsLoadRequested event,
+    Emitter<CreateUserState> emit,
+  ) async {
+    if (_permissionsUsecase == null) return;
+
+    emit(state.copyWith(
+      isLoadingPermissions: true,
+      permissionsSaved: false,
+      clearErrorMessage: true,
+    ));
+
+    try {
+      final assigned = await _permissionsUsecase!.loadAssignedPermissions(
+        idUsuario: _permissionsUserId,
+        idItem: _permissionsItemId,
+      );
+      emit(state.copyWith(
+        isLoadingPermissions: false,
+        selectedPermissionIds: assigned,
+        permissionsSaved: false,
+        clearErrorMessage: true,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isLoadingPermissions: false,
+        permissionsSaved: false,
+        errorMessage: _toMessage(e),
+      ));
+    }
+  }
+
+  Future<void> _onPermissionsSaveRequested(
+    CreateUserPermissionsSaveRequested event,
+    Emitter<CreateUserState> emit,
+  ) async {
+    if (_permissionsUsecase == null ||
+        (_permissionsUserId == null && _permissionsItemId == null)) {
+      emit(state.copyWith(
+        errorMessage: 'No se encontro el objetivo para guardar permisos.',
+      ));
+      return;
+    }
+
+    emit(state.copyWith(
+      isSubmitting: true,
+      permissionsSaved: false,
+      clearErrorMessage: true,
+    ));
+
+    try {
+      await _permissionsUsecase!.saveAssignedPermissions(
+        permissionIds: state.selectedPermissionIds,
+        idUsuario: _permissionsUserId,
+        idItem: _permissionsItemId,
+      );
+      emit(state.copyWith(
+        isSubmitting: false,
+        permissionsSaved: true,
+        clearErrorMessage: true,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        isSubmitting: false,
+        permissionsSaved: false,
+        errorMessage: _toMessage(e),
+      ));
+    }
+  }
+
   Future<void> _onSubmitted(
     CreateUserSubmitted event,
     Emitter<CreateUserState> emit,
@@ -311,6 +404,7 @@ class CreateUserBloc extends Bloc<CreateUserEvent, CreateUserState> {
   ) {
     emit(state.copyWith(
       isSuccess: false,
+      permissionsSaved: false,
       clearErrorMessage: true,
     ));
   }

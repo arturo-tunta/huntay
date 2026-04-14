@@ -128,6 +128,29 @@ class UserManagementRepositoryImpl implements UserManagementRepository {
     ),
   ];
 
+  static final Map<String, Set<String>> _userPermissions = {
+    'mgmt-001': {
+      'dashboard',
+      'gestion_usuario',
+      'reporte_ventas',
+      'ventas',
+      'datos_cliente',
+      'forma_pago',
+      'tipo_doc',
+    },
+    'mgmt-002': {
+      'dashboard',
+      'solicitud_cotizacion',
+      'ventas',
+      'datos_cliente',
+      'tipo_doc',
+    },
+  };
+
+  static final Map<String, Set<String>> _itemPermissions = {
+    'item-001': {'dashboard', 'reporte_ventas'},
+  };
+
   @override
   Future<List<UserEntity>> getUsers() async {
     await Future.delayed(const Duration(milliseconds: 600));
@@ -210,6 +233,44 @@ class UserManagementRepositoryImpl implements UserManagementRepository {
 
     _mockUsers[index] = updated;
     return updated;
+  }
+
+  @override
+  Future<Set<String>> getAssignedPermissions({
+    String? idUsuario,
+    String? idItem,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 250));
+
+    if (idUsuario == null && idItem == null) {
+      throw Exception('Debes enviar un usuario o item para consultar permisos.');
+    }
+
+    if (idUsuario != null) {
+      return Set<String>.from(_userPermissions[idUsuario] ?? <String>{});
+    }
+
+    return Set<String>.from(_itemPermissions[idItem] ?? <String>{});
+  }
+
+  @override
+  Future<void> saveAssignedPermissions({
+    required Set<String> permissionIds,
+    String? idUsuario,
+    String? idItem,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    if (idUsuario == null && idItem == null) {
+      throw Exception('Debes enviar un usuario o item para guardar permisos.');
+    }
+
+    if (idUsuario != null) {
+      _userPermissions[idUsuario] = Set<String>.from(permissionIds);
+      return;
+    }
+
+    _itemPermissions[idItem!] = Set<String>.from(permissionIds);
   }
 
   String _buildNextUserId() {

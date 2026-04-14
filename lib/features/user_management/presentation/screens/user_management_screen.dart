@@ -7,7 +7,9 @@ import '../../../../core/theme/huntay_typography.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../data/repositories/user_management_repository_impl.dart';
 import '../../domain/usecases/create_user_usecase.dart';
+import '../../domain/usecases/get_assigned_permissions_usecase.dart';
 import '../bloc/create_user_bloc.dart';
+import '../bloc/create_user_state.dart';
 import '../bloc/user_management_bloc.dart';
 import '../bloc/user_management_event.dart';
 import '../bloc/user_management_state.dart';
@@ -323,10 +325,23 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       );
                 },
                 onPermisos: () {
-                  HuntaySnackbar.info(
-                    title: 'Próximamente',
-                    description: 'Gestión de permisos en desarrollo.',
-                  ).show(context);
+                  final repo = UserManagementRepositoryImpl();
+                  Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider(
+                        create: (_) => CreateUserBloc(
+                          createUser: CreateUserUsecase(repo),
+                          permissionsUsecase: GetAssignedPermissionsUsecase(repo),
+                          permissionsUserId: user.idUsuario,
+                          initialTab: CreateUserTab.permissions,
+                        ),
+                        child: CreateUserScreen(
+                          mode: CreateUserScreenMode.managePermissions,
+                          fixedTitleName: user.nombresCompletos,
+                        ),
+                      ),
+                    ),
+                  );
                 },
               ),
               const Divider(height: 1, thickness: 0.4, indent: 20, endIndent: 20),

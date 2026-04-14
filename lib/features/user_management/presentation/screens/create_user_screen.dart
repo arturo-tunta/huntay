@@ -10,8 +10,17 @@ import '../bloc/create_user_bloc.dart';
 import '../bloc/create_user_event.dart';
 import '../bloc/create_user_state.dart';
 
+enum CreateUserScreenMode { create, managePermissions }
+
 class CreateUserScreen extends StatefulWidget {
-  const CreateUserScreen({super.key});
+  const CreateUserScreen({
+    super.key,
+    this.mode = CreateUserScreenMode.create,
+    this.fixedTitleName,
+  });
+
+  final CreateUserScreenMode mode;
+  final String? fixedTitleName;
 
   @override
   State<CreateUserScreen> createState() => _CreateUserScreenState();
@@ -107,11 +116,28 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
         if (state.isSuccess) {
           Navigator.of(context).pop(true);
         }
+
+        if (widget.mode == CreateUserScreenMode.managePermissions &&
+            state.permissionsSaved) {
+          HuntaySnackbar.success(
+            title: 'Permisos actualizados',
+            description: 'Los permisos se guardaron correctamente.',
+          ).show(context);
+          context.read<CreateUserBloc>().add(const CreateUserFeedbackCleared());
+          Navigator.of(context).pop(true);
+        }
       },
       builder: (context, state) {
-        final fullName = state.fullName.trim().isEmpty
-            ? 'Nuevo usuario'
-            : state.fullName.trim();
+        final fullName = (widget.fixedTitleName != null &&
+                widget.fixedTitleName!.trim().isNotEmpty)
+            ? widget.fixedTitleName!.trim()
+            : (state.fullName.trim().isEmpty
+                ? 'Nuevo usuario'
+                : state.fullName.trim());
+
+        final titlePrefix = widget.mode == CreateUserScreenMode.managePermissions
+            ? 'Gestionar permisos'
+            : 'Crear';
 
         return Scaffold(
           backgroundColor: const Color(0xFFF6F6F6),
@@ -133,7 +159,7 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          'Crear / $fullName',
+                          '$titlePrefix / $fullName',
                           style: const TextStyle(
                             fontFamily: HuntayTypography.fontFamily,
                             fontSize: HuntayTypography.sizeHeadline,
@@ -163,9 +189,17 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
                       _TabItem(
                         label: 'Seguridad',
                         isSelected: state.activeTab == CreateUserTab.security,
-                        onTap: () => context
-                            .read<CreateUserBloc>()
-                            .add(const CreateUserTabChanged(CreateUserTab.security)),
+                        onTap: widget.mode == CreateUserScreenMode.managePermissions
+                            ? () => HuntaySnackbar.info(
+                                  title: 'Solo permisos',
+                                  description:
+                                      'Esta vista esta enfocada en gestionar permisos.',
+                                ).show(context)
+                            : () => context.read<CreateUserBloc>().add(
+                                  const CreateUserTabChanged(
+                                    CreateUserTab.security,
+                                  ),
+                                ),
                       ),
                       _TabItem(
                         label: 'Asignacion de permisos',
@@ -179,9 +213,15 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
                       _TabItem(
                         label: 'Tiendas asignadas',
                         isSelected: state.activeTab == CreateUserTab.stores,
-                        onTap: () => context
-                            .read<CreateUserBloc>()
-                            .add(const CreateUserTabChanged(CreateUserTab.stores)),
+                        onTap: widget.mode == CreateUserScreenMode.managePermissions
+                            ? () => HuntaySnackbar.info(
+                                  title: 'Solo permisos',
+                                  description:
+                                      'Esta vista esta enfocada en gestionar permisos.',
+                                ).show(context)
+                            : () => context.read<CreateUserBloc>().add(
+                                  const CreateUserTabChanged(CreateUserTab.stores),
+                                ),
                       ),
                     ],
                   ),
@@ -199,6 +239,10 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
   }
 
   Widget _buildTabBody(CreateUserState state) {
+    if (widget.mode == CreateUserScreenMode.managePermissions) {
+      return _buildPermissionsTab(state);
+    }
+
     if (state.activeTab == CreateUserTab.permissions) {
       return _buildPermissionsTab(state);
     }
@@ -327,6 +371,15 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
   }
 
   Widget _buildPermissionsTab(CreateUserState state) {
+    if (state.isLoadingPermissions) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFFE1251B),
+          strokeWidth: 2.5,
+        ),
+      );
+    }
+
     return Column(
       children: [
         Expanded(
@@ -434,9 +487,14 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
     return SizedBox(
       width: 220,
       child: HuntayButton.primary(
-        text: 'Guardar',
-        onPressed: () =>
-            context.read<CreateUserBloc>().add(const CreateUserSubmitted()),
+        text: widget.mode == CreateUserScreenMode.managePermissions
+            ? 'Guardar permisos'
+            : 'Guardar',
+        onPressed: () => context.read<CreateUserBloc>().add(
+              widget.mode == CreateUserScreenMode.managePermissions
+                  ? const CreateUserPermissionsSaveRequested()
+                  : const CreateUserSubmitted(),
+            ),
       ),
     );
   }

@@ -14,6 +14,8 @@ class CreateUserState extends Equatable {
     this.availableStores = const <UserStoreOption>[],
     this.assignedStores = const <UserStoreAssignment>[],
     this.selectedStoreId,
+    this.isLoadingPermissions = false,
+    this.permissionsSaved = false,
     this.username = '',
     this.password = '',
     this.fullName = '',
@@ -40,6 +42,8 @@ class CreateUserState extends Equatable {
   final List<UserStoreOption> availableStores;
   final List<UserStoreAssignment> assignedStores;
   final String? selectedStoreId;
+  final bool isLoadingPermissions;
+  final bool permissionsSaved;
 
   String? get selectedStoreName {
     if (selectedStoreId == null) return null;
@@ -79,6 +83,8 @@ class CreateUserState extends Equatable {
     List<UserStoreAssignment>? assignedStores,
     String? selectedStoreId,
     bool clearSelectedStore = false,
+    bool? isLoadingPermissions,
+    bool? permissionsSaved,
     String? username,
     String? password,
     String? fullName,
@@ -116,6 +122,8 @@ class CreateUserState extends Equatable {
       assignedStores: assignedStores ?? this.assignedStores,
       selectedStoreId:
           clearSelectedStore ? null : (selectedStoreId ?? this.selectedStoreId),
+      isLoadingPermissions: isLoadingPermissions ?? this.isLoadingPermissions,
+      permissionsSaved: permissionsSaved ?? this.permissionsSaved,
       username: username ?? this.username,
       password: password ?? this.password,
       fullName: fullName ?? this.fullName,
@@ -155,6 +163,8 @@ class CreateUserState extends Equatable {
         availableStores,
         assignedStores,
         selectedStoreId,
+        isLoadingPermissions,
+        permissionsSaved,
         password,
         fullName,
         email,

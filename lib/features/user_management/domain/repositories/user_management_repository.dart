@@ -22,5 +22,18 @@ abstract class UserManagementRepository {
   /// Activa o desactiva a un usuario (estado_usuario_activo).
   /// Retorna la entidad actualizada.
   Future<UserEntity> toggleUserStatus(String idUsuario);
+
+  /// Obtiene permisos asignados para un usuario o un item.
+  Future<Set<String>> getAssignedPermissions({
+    String? idUsuario,
+    String? idItem,
+  });
+
+  /// Persiste permisos asignados para un usuario o un item.
+  Future<void> saveAssignedPermissions({
+    required Set<String> permissionIds,
+    String? idUsuario,
+    String? idItem,
+  });
 }
 

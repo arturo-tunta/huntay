@@ -142,6 +142,14 @@ class CreateUserStoreAssignmentToggled extends CreateUserEvent {
   List<Object?> get props => [storeId, value];
 }
 
+class CreateUserPermissionsLoadRequested extends CreateUserEvent {
+  const CreateUserPermissionsLoadRequested();
+}
+
+class CreateUserPermissionsSaveRequested extends CreateUserEvent {
+  const CreateUserPermissionsSaveRequested();
+}
+
 class CreateUserSubmitted extends CreateUserEvent {
   const CreateUserSubmitted();
 }
