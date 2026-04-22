@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:huntay/features/movimiento_diario/data/repositories/movimiento_diario_repository_impl.dart';
+import 'package:huntay/features/movimiento_diario/domain/usecases/delete_movimiento_diario_usecase.dart';
+import 'package:huntay/features/movimiento_diario/domain/usecases/get_periodos_movimiento_usecase.dart';
+import 'package:huntay/features/movimiento_diario/presentation/bloc/movimiento_diario_bloc.dart';
+import 'package:huntay/features/movimiento_diario/presentation/bloc/movimiento_diario_event.dart';
+import 'package:huntay/features/movimiento_diario/presentation/screens/movimiento_diario_screen.dart';
 
 import '../../../../core/widgets/widgets.dart';
 import '../../../auth/domain/entities/user_entity.dart';
@@ -152,7 +158,20 @@ class HomeScreen extends StatelessWidget {
                   size: 36,
                 ),
                 onTap: () {
-                  // TODO: navegar al dashboard principal
+                  final repo = MovimientoDiarioRepositoryImpl();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider(
+                        create: (_) => MovimientoDiarioBloc(
+                          getPeriodos: GetPeriodosMovimientoUsecase(repo),
+                          getSnapshot: ({required idPeriodo}) =>
+                              repo.getSnapshotByPeriodo(idPeriodo: idPeriodo),
+                          deleteMovimiento: DeleteMovimientoDiarioUsecase(repo),
+                        )..add(const MovimientoDiarioLoadRequested()),
+                        child: const MovimientoDiarioScreen(),
+                      ),
+                    ),
+                  );
                 },
               ),
 
