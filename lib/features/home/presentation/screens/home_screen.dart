@@ -8,8 +8,10 @@ import 'package:huntay/features/movimiento_diario/presentation/bloc/movimiento_d
 import 'package:huntay/features/movimiento_diario/presentation/screens/movimiento_diario_screen.dart';
 
 import '../../../../core/widgets/widgets.dart';
+import '../../../../core/utils/huntay_snackbars.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../user_management/data/repositories/user_management_repository_impl.dart';
+import '../../../user_management/domain/usecases/check_user_permission_usecase.dart';
 import '../../../user_management/domain/usecases/get_users_usecase.dart';
 import '../../../user_management/domain/usecases/toggle_user_status_usecase.dart';
 import '../../../user_management/presentation/bloc/user_management_bloc.dart';
@@ -42,6 +44,45 @@ class HomeScreen extends StatelessWidget {
   }
 
   bool get _isAdmin => user.roles.contains('Administrador');
+
+  Future<void> _navigateToDashboard(BuildContext context) async {
+    final repo = UserManagementRepositoryImpl();
+    final checkPermission = CheckUserPermissionUsecase(repo);
+    
+    // Verificar si el usuario tiene permiso para ver el dashboard
+    final hasPermission = await checkPermission(
+      idUsuario: user.idUsuario,
+      permissionId: 'dashboard',
+    );
+    
+    if (!hasPermission) {
+      if (context.mounted) {
+        HuntaySnackbar.error(
+          title: 'Acceso denegado',
+          description: 'No tienes permisos para acceder al dashboard.',
+        ).show(context);
+      }
+      return;
+    }
+    
+    // Navegar al dashboard si tiene permisos
+    if (context.mounted) {
+      final movRepo = MovimientoDiarioRepositoryImpl();
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => BlocProvider(
+            create: (_) => MovimientoDiarioBloc(
+              getPeriodos: GetPeriodosMovimientoUsecase(movRepo),
+              getSnapshot: ({required idPeriodo}) =>
+                  movRepo.getSnapshotByPeriodo(idPeriodo: idPeriodo),
+              deleteMovimiento: DeleteMovimientoDiarioUsecase(movRepo),
+            )..add(const MovimientoDiarioLoadRequested()),
+            child: const MovimientoDiarioScreen(),
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,22 +198,7 @@ class HomeScreen extends StatelessWidget {
                   color: Colors.white,
                   size: 36,
                 ),
-                onTap: () {
-                  final repo = MovimientoDiarioRepositoryImpl();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => BlocProvider(
-                        create: (_) => MovimientoDiarioBloc(
-                          getPeriodos: GetPeriodosMovimientoUsecase(repo),
-                          getSnapshot: ({required idPeriodo}) =>
-                              repo.getSnapshotByPeriodo(idPeriodo: idPeriodo),
-                          deleteMovimiento: DeleteMovimientoDiarioUsecase(repo),
-                        )..add(const MovimientoDiarioLoadRequested()),
-                        child: const MovimientoDiarioScreen(),
-                      ),
-                    ),
-                  );
-                },
+                onTap: () => _navigateToDashboard(context),
               ),
 
               const SizedBox(height: 24),

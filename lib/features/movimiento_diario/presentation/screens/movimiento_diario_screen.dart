@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:huntay/features/movimiento_diario/data/repositories/movimiento_diario_repository_impl.dart';
+import 'package:huntay/features/movimiento_diario/domain/usecases/get_movimiento_detalle_usecase.dart';
 import 'package:huntay/features/movimiento_diario/presentation/screens/add_movimiento_screen.dart';
+import 'package:huntay/features/movimiento_diario/presentation/screens/detalle_movimiento_screen.dart';
 
 import '../../../../core/theme/huntay_typography.dart';
 import '../../../../core/utils/huntay_bottom_sheet.dart';
 import '../../../../core/utils/huntay_snackbars.dart';
+import '../bloc/detalle_movimiento_bloc.dart';
+import '../bloc/detalle_movimiento_event.dart';
 import '../bloc/movimiento_diario_bloc.dart';
 import '../bloc/movimiento_diario_event.dart';
 import '../bloc/movimiento_diario_state.dart';
@@ -207,6 +212,23 @@ class MovimientoDiarioScreen extends StatelessWidget {
                     return SwipeableMovimientoRow(
                       movimiento: mov,
                       dateLabel: _formatDate(mov.fechaHoraMovimiento),
+                      onTap: () {
+                        final repo = MovimientoDiarioRepositoryImpl();
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => BlocProvider(
+                              create: (_) => DetalleMovimientoBloc(
+                                getMovimientoDetalle: GetMovimientoDetalleUsecase(repo),
+                              )..add(
+                                  DetalleMovimientoLoadRequested(
+                                    mov.idMovimientoFinanciero,
+                                  ),
+                                ),
+                              child: const DetalleMovimientoScreen(),
+                            ),
+                          ),
+                        );
+                      },
                       onDelete: loaded.processingDelete
                           ? () {}
                           : () => context.read<MovimientoDiarioBloc>().add(
@@ -222,12 +244,25 @@ class MovimientoDiarioScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 18),
           child: Center(
             child: TextButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const AddMovimientoScreen(),
-                ),
-              ),
+              onPressed: () async {
+                final created = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AddMovimientoScreen(
+                      periodoId: loaded.periodoSeleccionadoId,
+                      periodoEtiqueta: loaded.periodoSeleccionado.etiquetaUi,
+                    ),
+                  ),
+                );
+
+                if (created == true && context.mounted) {
+                  context.read<MovimientoDiarioBloc>().add(
+                        MovimientoDiarioPeriodoChanged(
+                          loaded.periodoSeleccionadoId,
+                        ),
+                      );
+                }
+              },
               icon: const Icon(Icons.add, color: Color(0xFF333333), size: 22),
               label: const Text(
                 'Agregar movimiento',

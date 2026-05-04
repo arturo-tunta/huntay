@@ -9,11 +9,13 @@ class SwipeableMovimientoRow extends StatefulWidget {
     required this.movimiento,
     required this.dateLabel,
     required this.onDelete,
+    this.onTap,
   });
 
   final MovimientoFinancieroEntity movimiento;
   final String dateLabel;
   final VoidCallback onDelete;
+  final VoidCallback? onTap;
 
   @override
   State<SwipeableMovimientoRow> createState() => _SwipeableMovimientoRowState();
@@ -77,7 +79,9 @@ class _SwipeableMovimientoRowState extends State<SwipeableMovimientoRow> {
               curve: Curves.easeOut,
               transform: Matrix4.translationValues(_offsetX, 0, 0),
               child: GestureDetector(
-                onTap: _isOpen ? () => _animateTo(0) : null,
+                onTap: _isOpen
+                    ? () => _animateTo(0)
+                    : widget.onTap,
                 child: Container(
                   color: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),

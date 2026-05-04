@@ -1,5 +1,7 @@
 import '../../domain/entities/cuenta_bancaria_entity.dart';
+import '../../domain/entities/create_movimiento_financiero_input.dart';
 import '../../domain/entities/movimiento_diario_snapshot_entity.dart';
+import '../../domain/entities/movimiento_detalle_entity.dart';
 import '../../domain/entities/movimiento_financiero_entity.dart';
 import '../../domain/entities/movimiento_periodo_entity.dart';
 import '../../domain/entities/movimiento_resumen_entity.dart';
@@ -37,6 +39,23 @@ class MovimientoDiarioRepositoryImpl implements MovimientoDiarioRepository {
     montoSaldoInicial: 5687.57,
     codigoMonedaCuenta: 'PEN',
   );
+
+  static final List<CuentaBancariaEntity> _cuentasBancarias = [
+    _cuentaBase,
+    const CuentaBancariaEntity(
+      idCuentaBancaria: 'bank-002',
+      nombreCuentaBancaria: 'BBVA Recaudacion',
+      tipoCuentaBancaria: 'Corriente',
+      montoSaldoInicial: 4200.0,
+      codigoMonedaCuenta: 'PEN',
+    ),
+  ];
+
+  static const Map<String, String> _usuariosById = {
+    'uuid-seg-001': 'Administrador Principal',
+    'uuid-seg-002': 'Juan Carlos Mamani',
+    'uuid-seg-003': 'Pedro Quispe Flores',
+  };
 
   static final List<OperacionCajaEntity> _operaciones = [
     const OperacionCajaEntity(
@@ -309,6 +328,99 @@ class MovimientoDiarioRepositoryImpl implements MovimientoDiarioRepository {
       if (list == null) continue;
       list.removeWhere((m) => m.idMovimientoFinanciero == idMovimientoFinanciero);
     }
+  }
+
+  @override
+  Future<List<OperacionCajaEntity>> getOperacionesCaja() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return _operaciones
+        .where((item) => item.estadoOperacionActiva)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<List<CuentaBancariaEntity>> getCuentasBancarias() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return List<CuentaBancariaEntity>.from(_cuentasBancarias);
+  }
+
+  @override
+  Future<void> createMovimiento({
+    required CreateMovimientoFinancieroInput input,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 320));
+
+    final operacion = findOperacion(input.idOperacionCajaConcepto);
+    if (operacion == null || !operacion.estadoOperacionActiva) {
+      throw StateError('La operacion seleccionada no esta disponible.');
+    }
+
+    final cuenta = _cuentasBancarias.where(
+      (item) => item.idCuentaBancaria == input.idCuentaBancariaAfectada,
+    );
+
+    if (cuenta.isEmpty) {
+      throw StateError('La cuenta bancaria seleccionada no existe.');
+    }
+
+    final list = _movimientosByPeriodo.putIfAbsent(input.idPeriodo, () => []);
+    list.add(
+      MovimientoFinancieroEntity(
+        idMovimientoFinanciero: 'mov-${DateTime.now().microsecondsSinceEpoch}',
+        idUsuarioRegistra: input.idUsuarioRegistra,
+        idCuentaBancariaAfectada: input.idCuentaBancariaAfectada,
+        idOperacionCajaConcepto: input.idOperacionCajaConcepto,
+        descripcionConceptoMovimiento:
+            input.descripcionConceptoMovimiento ?? operacion.nombreOperacionCaja,
+        fechaHoraMovimiento: input.fechaHoraMovimiento,
+        montoTotalMonedaLocal: input.montoTotalMonedaLocal,
+        codigoMonedaOriginal: cuenta.first.codigoMonedaCuenta,
+        estadoMovimiento: 'ACTIVO',
+        tipoMovimiento: operacion.tipoMovimientoFinanciero,
+        comentario: input.comentario,
+      ),
+    );
+  }
+
+  @override
+  Future<MovimientoDetalleEntity> getMovimientoDetalle({
+    required String idMovimientoFinanciero,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 250));
+
+    MovimientoFinancieroEntity? movimiento;
+    for (final list in _movimientosByPeriodo.values) {
+      for (final item in list) {
+        if (item.idMovimientoFinanciero == idMovimientoFinanciero) {
+          movimiento = item;
+          break;
+        }
+      }
+      if (movimiento != null) break;
+    }
+
+    if (movimiento == null) {
+      throw StateError('No se encontro el movimiento seleccionado.');
+    }
+
+    final operacion = findOperacion(movimiento.idOperacionCajaConcepto);
+    final cuenta = _cuentasBancarias.firstWhere(
+      (item) => item.idCuentaBancaria == movimiento!.idCuentaBancariaAfectada,
+      orElse: () => _cuentaBase,
+    );
+
+    return MovimientoDetalleEntity(
+      idMovimientoFinanciero: movimiento.idMovimientoFinanciero,
+      montoTotalMonedaLocal: movimiento.montoTotalMonedaLocal,
+      nombreOperacion:
+          operacion?.nombreOperacionCaja ?? movimiento.descripcionConceptoMovimiento,
+      fechaHoraMovimiento: movimiento.fechaHoraMovimiento,
+      nombreBanco: cuenta.nombreCuentaBancaria,
+      nombreUsuario:
+          _usuariosById[movimiento.idUsuarioRegistra] ?? movimiento.idUsuarioRegistra,
+      notas: movimiento.comentario ?? 'Sin notas registradas.',
+      respaldoDigitalNombre: 'Comprobante_${movimiento.idMovimientoFinanciero}.jpg',
+    );
   }
 
   OperacionCajaEntity? findOperacion(String idOperacionCaja) {
