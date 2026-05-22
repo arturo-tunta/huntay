@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/utils/huntay_snackbars.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../home/presentation/screens/home_screen.dart';
+import '../../../home/presentation/bloc/dashboard_access_bloc.dart';
+import '../../../user_management/data/repositories/user_management_repository_impl.dart';
+import '../../../user_management/domain/usecases/check_user_permission_usecase.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -85,7 +88,14 @@ class _LoginScreenState extends State<LoginScreen> {
           // Navegar al Home reemplazando la pantalla de login
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
-              builder: (_) => HomeScreen(user: state.user),
+              builder: (_) => BlocProvider(
+                create: (_) => DashboardAccessBloc(
+                  checkPermission: CheckUserPermissionUsecase(
+                    UserManagementRepositoryImpl(),
+                  ),
+                ),
+                child: HomeScreen(user: state.user),
+              ),
             ),
           );
         }

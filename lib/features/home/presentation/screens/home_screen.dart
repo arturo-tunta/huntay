@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:huntay/features/movimiento_diario/data/repositories/movimiento_diario_repository_impl.dart';
-import 'package:huntay/features/movimiento_diario/domain/usecases/delete_movimiento_diario_usecase.dart';
-import 'package:huntay/features/movimiento_diario/domain/usecases/get_periodos_movimiento_usecase.dart';
-import 'package:huntay/features/movimiento_diario/presentation/bloc/movimiento_diario_bloc.dart';
-import 'package:huntay/features/movimiento_diario/presentation/bloc/movimiento_diario_event.dart';
-import 'package:huntay/features/movimiento_diario/presentation/screens/movimiento_diario_screen.dart';
 
 import '../../../../core/widgets/widgets.dart';
 import '../../../../core/utils/huntay_snackbars.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../user_management/data/repositories/user_management_repository_impl.dart';
-import '../../../user_management/domain/usecases/check_user_permission_usecase.dart';
 import '../../../user_management/domain/usecases/get_users_usecase.dart';
 import '../../../user_management/domain/usecases/toggle_user_status_usecase.dart';
 import '../../../user_management/presentation/bloc/user_management_bloc.dart';
 import '../../../user_management/presentation/bloc/user_management_event.dart';
 import '../../../user_management/presentation/screens/user_management_screen.dart';
+import '../../../movimiento_diario/data/repositories/movimiento_diario_repository_impl.dart';
+import '../../../movimiento_diario/domain/usecases/delete_movimiento_diario_usecase.dart';
+import '../../../movimiento_diario/domain/usecases/get_periodos_movimiento_usecase.dart';
+import '../../../movimiento_diario/presentation/bloc/movimiento_diario_bloc.dart';
+import '../../../movimiento_diario/presentation/bloc/movimiento_diario_event.dart';
+import '../../../movimiento_diario/presentation/screens/movimiento_diario_screen.dart';
+import '../bloc/dashboard_access_bloc.dart';
+import '../bloc/dashboard_access_event.dart';
+import '../bloc/dashboard_access_state.dart';
 
 /// Pantalla de inicio post-login.
 ///
@@ -45,47 +47,48 @@ class HomeScreen extends StatelessWidget {
 
   bool get _isAdmin => user.roles.contains('Administrador');
 
-  Future<void> _navigateToDashboard(BuildContext context) async {
-    final repo = UserManagementRepositoryImpl();
-    final checkPermission = CheckUserPermissionUsecase(repo);
-    
-    // Verificar si el usuario tiene permiso para ver el dashboard
-    final hasPermission = await checkPermission(
-      idUsuario: user.idUsuario,
-      permissionId: 'dashboard',
-    );
-    
-    if (!hasPermission) {
-      if (context.mounted) {
-        HuntaySnackbar.error(
-          title: 'Acceso denegado',
-          description: 'No tienes permisos para acceder al dashboard.',
-        ).show(context);
-      }
-      return;
-    }
-    
-    // Navegar al dashboard si tiene permisos
-    if (context.mounted) {
-      final movRepo = MovimientoDiarioRepositoryImpl();
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => BlocProvider(
-            create: (_) => MovimientoDiarioBloc(
-              getPeriodos: GetPeriodosMovimientoUsecase(movRepo),
-              getSnapshot: ({required idPeriodo}) =>
-                  movRepo.getSnapshotByPeriodo(idPeriodo: idPeriodo),
-              deleteMovimiento: DeleteMovimientoDiarioUsecase(movRepo),
-            )..add(const MovimientoDiarioLoadRequested()),
-            child: const MovimientoDiarioScreen(),
-          ),
-        ),
-      );
-    }
+  void _navigateToDashboard(BuildContext context) {
+    // Solicitar al BLoC que verifique acceso
+    context.read<DashboardAccessBloc>().add(
+          CheckDashboardAccessRequested(idUsuario: user.idUsuario),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<DashboardAccessBloc, DashboardAccessState>(
+      listener: (context, state) {
+        if (state is DashboardAccessDenied) {
+          // Mostrar error si no tiene permiso
+          HuntaySnackbar.error(
+            title: 'Acceso denegado',
+            description: state.message,
+          ).show(context);
+        } else if (state is DashboardAccessGranted) {
+          // Navegar al dashboard si tiene permiso
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) {
+                final movRepo = MovimientoDiarioRepositoryImpl();
+                return BlocProvider(
+                  create: (_) => MovimientoDiarioBloc(
+                    getPeriodos: GetPeriodosMovimientoUsecase(movRepo),
+                    getSnapshot: ({required idPeriodo}) =>
+                        movRepo.getSnapshotByPeriodo(idPeriodo: idPeriodo),
+                    deleteMovimiento: DeleteMovimientoDiarioUsecase(movRepo),
+                  )..add(const MovimientoDiarioLoadRequested()),
+                  child: const MovimientoDiarioScreen(),
+                );
+              },
+            ),
+          );
+        }
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(

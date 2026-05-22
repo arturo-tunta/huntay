@@ -8,6 +8,7 @@ import 'package:huntay/features/movimiento_diario/presentation/screens/detalle_m
 import '../../../../core/theme/huntay_typography.dart';
 import '../../../../core/utils/huntay_bottom_sheet.dart';
 import '../../../../core/utils/huntay_snackbars.dart';
+import '../../../dashboard/presentation/screens/pagos_proyectados_screen.dart';
 import '../bloc/detalle_movimiento_bloc.dart';
 import '../bloc/detalle_movimiento_event.dart';
 import '../bloc/movimiento_diario_bloc.dart';
@@ -391,15 +392,23 @@ class _DashboardBottomBar extends StatelessWidget {
         color: Colors.white,
         border: Border(top: BorderSide(color: Color(0xFFE6E6E6), width: 0.8)),
       ),
-      child: const Row(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          _BottomItem(icon: Icons.explore_outlined, label: 'Inicio'),
-          _BottomItem(icon: Icons.shopping_cart_outlined, label: 'Ventas'),
-          _BottomItem(icon: Icons.insert_chart_outlined, label: 'Reporte'),
-          _BottomItem(icon: Icons.card_giftcard_outlined, label: 'Beneficios'),
-          _BottomItem(icon: Icons.inventory_2_outlined, label: 'Inventario'),
-          _BottomItem(icon: Icons.hexagon_outlined, label: 'Configuracion'),
+          _BottomItem(icon: Icons.explore_outlined, label: 'Inicio', onTap: () {}),
+          _BottomItem(icon: Icons.shopping_cart_outlined, label: 'Ventas', onTap: () {}),
+          _BottomItem(icon: Icons.insert_chart_outlined, label: 'Reporte', onTap: () {}),
+          _BottomItem(icon: Icons.card_giftcard_outlined, label: 'Beneficios', onTap: () {}),
+          _BottomItem(
+            icon: Icons.trending_up_outlined,
+            label: 'Pagos',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const PagosProyectadosScreen(),
+              ),
+            ),
+          ),
+          _BottomItem(icon: Icons.hexagon_outlined, label: 'Config', onTap: () {}),
         ],
       ),
     );
@@ -407,28 +416,32 @@ class _DashboardBottomBar extends StatelessWidget {
 }
 
 class _BottomItem extends StatelessWidget {
-  const _BottomItem({required this.icon, required this.label});
+  const _BottomItem({required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, size: 18, color: const Color(0xFF202020)),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: HuntayTypography.fontFamily,
-            fontSize: 10,
-            fontWeight: FontWeight.w400,
-            color: Color(0xFF202020),
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 18, color: const Color(0xFF202020)),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: HuntayTypography.fontFamily,
+              fontSize: 10,
+              fontWeight: FontWeight.w400,
+              color: Color(0xFF202020),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
