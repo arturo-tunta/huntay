@@ -196,7 +196,10 @@ class _CategoryListView extends StatelessWidget {
                                         );
                                     HuntaySnackbar.success(title: 'Categoría', description: 'Categoría desactivada').show(context);
                                   }
-                                  return result ?? false;
+                                  
+                                  // Retornamos SIEMPRE false para que el elemento no intente ser eliminado del árbol de widgets.
+                                  // Solo queremos cambiar su estado a inactivo, pero que siga en la lista.
+                                  return false;
                                 },
                                 background: Container(color: Colors.transparent),
                                 secondaryBackground: Container(
