@@ -157,6 +157,8 @@ class UserManagementRepositoryImpl implements UserManagementRepository {
       'dashboard',
       'gestion_usuario',
       'reporte_ventas',
+      'inventario_productos',
+      'categorias',
       'ventas',
       'datos_cliente',
       'forma_pago',
@@ -183,6 +185,8 @@ class UserManagementRepositoryImpl implements UserManagementRepository {
       'dashboard',
       'reporte_ventas',
       'movimiento_diario',
+      'inventario_productos',
+      'categorias',
       'prestamos',
       'pagos_proyectados',
       'ahorros',
@@ -193,6 +197,8 @@ class UserManagementRepositoryImpl implements UserManagementRepository {
       'gestion_usuario',
       'reporte_ventas',
       'movimiento_diario',
+      'inventario_productos',
+      'categorias',
     },
     'uuid-seg-007': {
       'solicitud_cotizacion',
@@ -218,6 +224,8 @@ class UserManagementRepositoryImpl implements UserManagementRepository {
       'gestion_usuario',
       'movimiento_diario',
       'reporte_ventas',
+      'inventario_productos',
+      'categorias',
       'plan_contable',
     },
     'uuid-seg-011': {
@@ -229,6 +237,8 @@ class UserManagementRepositoryImpl implements UserManagementRepository {
       'movimiento_diario',
       'plan_contable',
       'reporte_ventas',
+      'inventario_productos',
+      'categorias',
     },
   };
 

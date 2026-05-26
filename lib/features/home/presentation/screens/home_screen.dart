@@ -77,7 +77,7 @@ class HomeScreen extends StatelessWidget {
                         movRepo.getSnapshotByPeriodo(idPeriodo: idPeriodo),
                     deleteMovimiento: DeleteMovimientoDiarioUsecase(movRepo),
                   )..add(const MovimientoDiarioLoadRequested()),
-                  child: const MovimientoDiarioScreen(),
+                  child: MovimientoDiarioScreen(user: user),
                 );
               },
             ),

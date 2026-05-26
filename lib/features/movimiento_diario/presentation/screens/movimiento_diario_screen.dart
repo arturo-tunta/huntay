@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../auth/domain/entities/user_entity.dart';
+import '../../../user_management/data/repositories/user_management_repository_impl.dart';
+import '../../../inventory_multi_almacen/presentation/screens/product_list_screen.dart';
+import '../../../inventory_multi_almacen/presentation/screens/category_list_screen.dart';
 import 'package:huntay/features/movimiento_diario/data/repositories/movimiento_diario_repository_impl.dart';
 import 'package:huntay/features/movimiento_diario/domain/usecases/get_movimiento_detalle_usecase.dart';
 import 'package:huntay/features/movimiento_diario/presentation/screens/add_movimiento_screen.dart';
@@ -17,7 +21,9 @@ import '../bloc/movimiento_diario_state.dart';
 import '../widgets/swipeable_movimiento_row.dart';
 
 class MovimientoDiarioScreen extends StatelessWidget {
-  const MovimientoDiarioScreen({super.key});
+  const MovimientoDiarioScreen({super.key, required this.user});
+
+  final UserEntity user;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +42,7 @@ class MovimientoDiarioScreen extends StatelessWidget {
           body: SafeArea(
             child: _buildBody(context, state),
           ),
-          bottomNavigationBar: const _DashboardBottomBar(),
+          bottomNavigationBar: _DashboardBottomBar(user: user),
         );
       },
     );
@@ -382,7 +388,9 @@ class _SummaryItem extends StatelessWidget {
 }
 
 class _DashboardBottomBar extends StatelessWidget {
-  const _DashboardBottomBar();
+  const _DashboardBottomBar({required this.user});
+
+  final UserEntity user;
 
   @override
   Widget build(BuildContext context) {
@@ -408,6 +416,39 @@ class _DashboardBottomBar extends StatelessWidget {
               ),
             ),
           ),
+          // Productos icon (visible to users with inventario_productos)
+          _BottomItem(
+            icon: Icons.inventory_2_outlined,
+            label: 'Productos',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const InventoryProductListScreen(),
+                ),
+              );
+            },
+          ),
+          // Categorías icon (visible solo si el usuario tiene permiso 'categorias')
+          FutureBuilder<Set<String>>(
+            future: UserManagementRepositoryImpl().getAssignedPermissions(idUsuario: user.idUsuario),
+            builder: (context, snapshot) {
+              final allowed = snapshot.hasData && snapshot.data!.contains('dashboard') && snapshot.data!.contains('categorias');
+              if (!allowed) return const SizedBox.shrink();
+
+              return _BottomItem(
+                icon: Icons.label_outline,
+                label: 'Categorías',
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const CategoryListScreen(),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+
           _BottomItem(icon: Icons.hexagon_outlined, label: 'Config', onTap: () {}),
         ],
       ),
